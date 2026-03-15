@@ -3,12 +3,16 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
+    "dev": "next dev --webpack",
     "build": "next build",
     "start": "next start",
     "lint": "eslint"
   },
   "dependencies": {
+    "@zxing/browser": "^0.1.5",
+    "bcryptjs": "^2.4.3",
+    "mongodb": "^6.19.0",
+    "nanoid": "^5.1.5",
     "next": "16.1.6",
     "react": "19.2.3",
     "react-dom": "19.2.3"
