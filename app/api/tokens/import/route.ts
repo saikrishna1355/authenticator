@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { ObjectId } from "mongodb";
 import { getDb } from "@/lib/db";
 import { getSessionUser } from "@/lib/auth";
 import { encryptSecret } from "@/lib/crypto";
@@ -14,6 +15,20 @@ type ImportToken = {
   period?: number;
   algorithm?: string;
   createdAt?: number;
+};
+
+type TokenImportDoc = {
+  userId: ObjectId;
+  label: string;
+  issuer: string;
+  secretCiphertext: string;
+  secretIv: string;
+  secretTag: string;
+  digits: number;
+  period: number;
+  algorithm: string;
+  createdAt: number;
+  updatedAt: number;
 };
 
 const normalizeSecret = (value: string) =>
@@ -40,7 +55,7 @@ export async function POST(request: Request) {
 
     const docs = tokens
       .filter((token) => token && token.secret && token.label)
-      .map((token) => {
+      .map((token): TokenImportDoc | null => {
         const secret = normalizeSecret(String(token.secret));
         if (!secret || !isValidBase32(secret)) return null;
         const algorithm = ["SHA1", "SHA256", "SHA512"].includes(
@@ -63,7 +78,7 @@ export async function POST(request: Request) {
           updatedAt: Date.now(),
         };
       })
-      .filter(Boolean);
+      .filter((doc): doc is TokenImportDoc => doc !== null);
 
     if (!docs.length) {
       return NextResponse.json(

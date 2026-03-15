@@ -45,6 +45,16 @@ type ApiPayload = {
   [key: string]: unknown;
 };
 
+const getStringField = (payload: ApiPayload, key: string) => {
+  const value = payload[key];
+  return typeof value === "string" ? value : "";
+};
+
+const getBooleanField = (payload: ApiPayload, key: string) => {
+  const value = payload[key];
+  return typeof value === "boolean" ? value : false;
+};
+
 const readApiPayload = async (response: Response): Promise<ApiPayload> => {
   const contentType = response.headers.get("content-type") ?? "";
 
@@ -682,7 +692,8 @@ export default function Home() {
     scannerRef.current = new BrowserQRCodeReader();
     return () => {
       scannerControlsRef.current?.stop();
-      scannerRef.current?.reset();
+      scannerControlsRef.current = null;
+      scannerRef.current = null;
     };
   }, []);
 
@@ -980,9 +991,10 @@ export default function Home() {
       return;
     }
 
-    setVerifyToken(data.verificationToken ?? "");
-    if (data.verificationToken) {
-      setDevLink(`${window.location.origin}/?verify=${data.verificationToken}`);
+    const verificationToken = getStringField(data, "verificationToken");
+    setVerifyToken(verificationToken);
+    if (verificationToken) {
+      setDevLink(`${window.location.origin}/?verify=${verificationToken}`);
     }
     setAuthMode("verify");
     setAuthStatus("Account created. Verify your email to continue.");
@@ -1029,14 +1041,15 @@ export default function Home() {
       return;
     }
 
-    if (data?.alreadyVerified) {
+    if (getBooleanField(data, "alreadyVerified")) {
       setAuthStatus("Email already verified. You can sign in.");
       return;
     }
 
-    if (data?.verificationToken) {
-      setVerifyToken(data.verificationToken);
-      setDevLink(`${window.location.origin}/?verify=${data.verificationToken}`);
+    const verificationToken = getStringField(data, "verificationToken");
+    if (verificationToken) {
+      setVerifyToken(verificationToken);
+      setDevLink(`${window.location.origin}/?verify=${verificationToken}`);
     }
     setAuthStatus("If the account exists, a new verification link is ready.");
   };
@@ -1054,7 +1067,7 @@ export default function Home() {
 
     const data = await response.json();
     if (!response.ok) {
-      if (data?.needsVerification) {
+      if (getBooleanField(data, "needsVerification")) {
         setAuthMode("verify");
       }
       setAuthError(data?.error ?? "Sign in failed.");
@@ -1090,9 +1103,10 @@ export default function Home() {
       return;
     }
 
-    if (data.resetToken) {
-      setResetToken(data.resetToken);
-      setResetLink(`${window.location.origin}/?reset=${data.resetToken}`);
+    const nextResetToken = getStringField(data, "resetToken");
+    if (nextResetToken) {
+      setResetToken(nextResetToken);
+      setResetLink(`${window.location.origin}/?reset=${nextResetToken}`);
       setAuthMode("reset");
     }
 
